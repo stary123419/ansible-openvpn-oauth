@@ -1,0 +1,141 @@
+---
+- name: "Install {{ openvpn_oauth_openvpn_version }}"
+  ansible.builtin.apt:
+    deb: "{{ openvpn_oauth_openvpn_url }}/{{ openvpn_oauth_openvpn_version }}"
+    state: present
+    update_cache: true
+
+- name: Create client directory
+  ansible.builtin.file:
+    path: "{{ openvpn_oauth_config_path }}/client"
+    state: directory
+    mode: '0755'
+
+- name: Create OpenVPN server directory
+  ansible.builtin.file:
+    path: "{{ openvpn_oauth_config_path }}/server"
+    state: directory
+    mode: '0755'
+
+- name: Generate CA private key
+  community.crypto.openssl_privatekey:
+    path: "{{ openvpn_oauth_config_path }}/server/ca.key"
+    type: RSA
+    size: 4096
+    mode: '0600'
+
+- name: Generate CA CSR
+  community.crypto.openssl_csr:
+    path: "{{ openvpn_oauth_config_path }}/server/ca.csr"
+    privatekey_path: "{{ openvpn_oauth_config_path }}/server/ca.key"
+    common_name: "OpenVPN CA"
+    organization_name: "{{ openvpn_oauth_organization_name }}"
+    country_name: "{{ openvpn_oauth_country }}"
+    basic_constraints:
+      - CA:TRUE
+    basic_constraints_critical: true
+    key_usage:
+      - keyCertSign
+      - cRLSign
+    key_usage_critical: true
+
+- name: Create self-signed CA certificate
+  community.crypto.x509_certificate:
+    path: "{{ openvpn_oauth_config_path }}/server/ca.crt"
+    csr_path: "{{ openvpn_oauth_config_path }}/server/ca.csr"
+    privatekey_path: "{{ openvpn_oauth_config_path }}/server/ca.key"
+    provider: selfsigned
+    selfsigned_digest: sha256
+    selfsigned_not_after: "+{{ openvpn_oauth_validity_period_ca }}"
+
+- name: Generate server private key
+  community.crypto.openssl_privatekey:
+    path: "{{ openvpn_oauth_config_path }}/server/server.key"
+    type: RSA
+    size: 4096
+    mode: '0600'
+
+- name: Generate server CSR
+  community.crypto.openssl_csr:
+    path: "{{ openvpn_oauth_config_path }}/server/server.csr"
+    privatekey_path: "{{ openvpn_oauth_config_path }}/server/server.key"
+    common_name: "server"
+    key_usage:
+      - digitalSignature
+      - keyEncipherment
+    key_usage_critical: true
+    extended_key_usage:
+      - serverAuth
+    subject_alt_name: "DNS:server"
+
+- name: Create server certificate signed by CA
+  community.crypto.x509_certificate:
+    path: "{{ openvpn_oauth_config_path }}/server/server.crt"
+    csr_path: "{{ openvpn_oauth_config_path }}/server/server.csr"
+    privatekey_path: "{{ openvpn_oauth_config_path }}/server/server.key"
+    provider: ownca
+    ownca_path: "{{ openvpn_oauth_config_path }}/server/ca.crt"
+    ownca_privatekey_path: "{{ openvpn_oauth_config_path }}/server/ca.key"
+    ownca_digest: sha256
+    ownca_not_after: "+{{ openvpn_oauth_validity_period_server_crt }}"
+
+- name: Generate Diffie-Hellman parameters
+  community.crypto.openssl_dhparam:
+    path: "{{ openvpn_oauth_config_path }}/server/dh.pem"
+    mode: '0600'
+    size: 2048
+
+- name: Generate TLS crypt key using OpenVPN
+  ansible.builtin.command:
+    cmd: /usr/sbin/openvpn --genkey tls-crypt "{{ openvpn_oauth_config_path }}/server/ta.key"
+    creates: "{{ openvpn_oauth_config_path }}/server/ta.key"
+
+- name: Copy a file with a password for OAUTH
+  ansible.builtin.template:
+    src: "password.txt.j2"
+    mode: '0600'
+    dest: "{{ openvpn_oauth_config_path }}/server/password.txt"
+
+- name: Copy the server config for openvpn
+  ansible.builtin.template:
+    src: "server.conf.j2"
+    dest: "{{ openvpn_oauth_config_path }}/server.conf"
+    mode: "0600"
+  notify: Restart OpenVPN
+
+- name: Reading CA certificate
+  ansible.builtin.slurp:
+    src: "{{ openvpn_oauth_config_path }}/server/ca.crt"
+  register: ca_crt_slurp
+
+- name: Reading TLS key
+  ansible.builtin.slurp:
+    src: "{{ openvpn_oauth_config_path }}/server/ta.key"
+  register: ta_key_slurp
+
+- name: Copy client config
+  ansible.builtin.template:
+    src: "client.ovpn.j2"
+    dest: "{{ openvpn_oauth_config_path }}/client/client.ovpn"
+    mode: '0600'
+  vars:
+    ca_crt_content: "{{ ca_crt_slurp.content | b64decode }}"
+    ta_key_content: "{{ ta_key_slurp.content | b64decode }}"
+
+- name: Enable IPv4 forwarding permanently
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: '1'
+    state: present
+    reload: true
+    sysctl_file: '/etc/sysctl.d/99-ip-forwarding.conf'
+
+- name: Run the OpenVPN server
+  ansible.builtin.systemd:
+    name: openvpn@server
+    state: started
+    enabled: true
+
+- name: Installation and configuration Openvn-Auth-Outh2
+  ansible.builtin.include_tasks:
+    file: openvpn-auth-oauth2.yml

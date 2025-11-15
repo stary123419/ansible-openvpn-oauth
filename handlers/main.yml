@@ -1,0 +1,14 @@
+---
+- name: Restart OpenVPN
+  ansible.builtin.systemd:
+    name: openvpn@server
+    enabled: true
+    state: restarted
+    daemon_reload: true
+
+- name: Restart openvpn-auth-oauth2
+  ansible.builtin.systemd:
+    name: openvpn-auth-oauth2
+    enabled: true
+    state: restarted
+    daemon_reload: true

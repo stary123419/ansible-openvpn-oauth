@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+{% for route in item.route %}
+push "route {{ route }}"
+{% endfor %}

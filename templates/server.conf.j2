@@ -1,0 +1,42 @@
+# {{ ansible_managed }}
+port {{openvpn_oauth_port}}
+proto {{openvpn_oauth_protocol}}
+dev {{openvpn_oauth_dev}}
+ca {{openvpn_oauth_config_path}}/server/ca.crt
+cert {{openvpn_oauth_config_path}}/server/server.crt
+key {{openvpn_oauth_config_path}}/server/server.key
+dh {{openvpn_oauth_config_path}}/server/dh.pem
+auth {{openvpn_oauth_auth}}
+tls-cipher {{openvpn_oauth_tls_cipher}}
+cipher {{openvpn_oauth_cipher}}
+tls-server
+tls-crypt {{openvpn_oauth_config_path}}/server/ta.key
+topology subnet
+server {{openvpn_oauth_network}} {{openvpn_oauth_netmask}}
+ifconfig-pool-persist {{openvpn_oauth_config_path}}/server/ipp.txt
+keepalive {{openvpn_oauth_keepalive}}
+user {{openvpn_oauth_user}}
+group {{openvpn_oauth_group}}
+persist-key
+persist-tun
+verb 3
+explicit-exit-notify
+{% if openvpn_oauth_route is defined %}
+{% for route in openvpn_oauth_route %}
+push "route {{route}}"
+{% endfor %}
+{% endif %}
+
+management {{openvpn_oauth_addr_oauth}} unix {{openvpn_oauth_config_path}}/server/password.txt
+management-client-auth
+auth-user-pass-optional
+auth-gen-token {{openvpn_oauth_auth_gen_token}} external-auth
+
+{% if openvpn_oauth_override_username %}
+verify-client-cert none
+username-as-common-name
+{% endif %}
+{% if openvpn_oauth_ccd_path is defined %}
+status {{openvpn_oauth_log_path}}
+status-version {{openvpn_oauth_log_level}}
+{% endif %}

@@ -1,0 +1,55 @@
+---
+openvpn_oauth_port: 1194
+openvpn_oauth_protocol: "udp"
+openvpn_oauth_network: 10.8.0.0
+openvpn_oauth_iptables_mask: 24
+openvpn_oauth_iptables_interface: eth0
+openvpn_oauth_openvpn_interface: tun+
+openvpn_oauth_netmask: 255.255.255.0
+openvpn_oauth_dev: "tun"
+openvpn_oauth_auth: "SHA512"
+openvpn_oauth_keepalive: "10 120"
+openvpn_oauth_cipher: "AES-256-GCM"
+openvpn_oauth_tls_cipher: "TLS-ECDHE-RSA-WITH-AES-256-GCM-SHA384"
+openvpn_oauth_openvpn_version: "openvpn_2.7~beta2-noble1_amd64.deb"
+openvpn_oauth_openvpn_url: "https://build.openvpn.net/debian/openvpn/testing/pool/noble/main/o/openvpn"
+openvpn_oauth_auth_oauth2_url: https://github.com/jkroepke/openvpn-auth-oauth2/releases/download/v1.26.2/openvpn-auth-oauth2_1.26.2_linux_amd64.deb
+openvpn_oauth_config_path: "/etc/openvpn"
+openvpn_oauth_user: "nobody"
+openvpn_oauth_group: "nogroup"
+openvpn_oauth_config_path_oauth: "/etc/openvpn-auth-oauth2"
+openvpn_oauth_addr_oauth: "/run/openvpn/server.sock"
+openvpn_oauth_openvpn_password: "openssl rand -base64 24"
+openvpn_oauth_domain: "openssl rand -base64 24"
+openvpn_oauth_http_secret: "openssl rand -base64 24"
+openvpn_oauth_proxy_headers: true
+openvpn_oauth_tls: false
+openvpn_oauth_scopes:
+  - "openid"
+  - "profile"
+  - "offline_access"
+openvpn_oauth_refresh_secret: "openssl rand -base64 24"
+openvpn_oauth_refresh_enable: true
+openvpn_oauth_refresh_expires: "8h0m0s"
+openvpn_oauth_refresh_use_session_id: true
+openvpn_oauth_listen_addr: "127.0.0.1:9000"
+openvpn_oauth_keycloak: ""
+openvpn_oauth_keycloak_client_id: ""
+openvpn_oauth_keycloak_client_secret: ""
+openvpn_oauth_auth_gen_token: 28800
+openvpn_oauth_baseurl: "https://{{ openvpn_oauth_domain }}"
+openvpn_oauth_addr: "unix:///{{ openvpn_oauth_addr_oauth }}"
+openvpn_oauth_override_username: true
+openvpn_oauth_log_path: "/var/log/openvpn/user-openvpn-status.log"
+openvpn_oauth_log_level: 2
+openvpn_oauth_organization_name: "OpenVPN Server"
+openvpn_oauth_country: "RU"
+openvpn_oauth_validity_period_ca: "3650d"
+# openvpn_oauth_ccd_path: "/etc/openvpn-auth-oauth2/client-config/"
+openvpn_oauth_validity_period_server_crt: "825d"
+# openvpn_oauth_route:
+#   - "0.0.0.0 255.255.255.255"
+# openvpn_oauth_ccd_clients:
+#   - name: "client"
+#     route:
+#       - "0.0.0.0 255.255.255.255"

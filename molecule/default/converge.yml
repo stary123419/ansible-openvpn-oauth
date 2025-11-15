@@ -1,0 +1,68 @@
+- hosts: all
+  become: true
+  become_method: enable
+  vars:
+    openvpn_oauth_domain: ""
+    openvpn_oauth_openvpn_password: "1jd93h5b6s82lf03jh5b2hf9"
+    openvpn_oauth_http_secret: "IH7aGwLRQ04QgrbiBOJdrAEa7Xwx0vux"
+    openvpn_oauth_refresh_secret: "IH7aGwLRQ04QgrbiBOJdrAEa7Xwx0vux"
+    openvpn_oauth_keycloak: ""
+    openvpn_oauth_keycloak_client_id: "openvpn-auth-oauth2"
+    openvpn_oauth_keycloak_client_secret: "21f3gpHPYszAP2G7jKhwzqHMsat6qLzp"
+    openvpn_oauth_listen_addr: "127.0.0.1:9000"
+    openvpn_oauth_protocol: "udp"
+    openvpn_oauth_port: 1194
+    openvpn_oauth_iptables_interface: eth0
+    openvpn_oauth_openvpn_interface: tun+
+    openvpn_oauth_network: 10.8.0.0
+    openvpn_oauth_iptables_mask: 24
+    openvpn_oauth_route:
+      - "188.40.167.82 255.255.255.255"
+      - "77.88.55.88 255.255.255.255"
+      - "77.88.44.55 255.255.255.255"
+      - "5.255.255.77 255.255.255.255"
+    caddy_config:
+      - domain: "{{ openvpn_oauth_domain }}"
+        upstream: "{{ openvpn_oauth_listen_addr }}"
+    iptables_rules:
+      - name: Allows incoming UDP packets to port 1194
+        rules:
+          - "-A INPUT"
+          - "-p {{openvpn_oauth_protocol}}"
+          - "--dport {{openvpn_oauth_port}}"
+          - "-j ACCEPT"
+      - name: Allows all incoming traffic on interfaces starting with tun
+        rules:
+          - "-A INPUT"
+          - "-i {{openvpn_oauth_openvpn_interface}}"
+          - "-j ACCEPT"
+      - name: Permits forwarding packages that came to any TUN interface
+        rules:
+          - "-A FORWARD"
+          - "-i {{openvpn_oauth_openvpn_interface}}"
+          - "-j ACCEPT"
+      - name: Allows the sending of packages that came to the TUN interface and are sent to the eth0 interface
+        rules:
+          - "-A FORWARD"
+          - "-i {{openvpn_oauth_openvpn_interface}}"
+          - "-o {{openvpn_oauth_iptables_interface}}"
+          - "-m state --state RELATED,ESTABLISHED"
+          - "-j ACCEPT"
+      - name: Allows the sending of packages that came from the external eth0 interface and are sent to the TUN interface
+        rules:
+          - "-A FORWARD"
+          - "-i {{openvpn_oauth_iptables_interface}}"
+          - "-o {{openvpn_oauth_openvpn_interface}}"
+          - "-m state --state RELATED,ESTABLISHED"
+          - "-j ACCEPT"
+      - name: Adds masquerading for traffic coming from the VPN subnet (10.8.0.0/24)
+        rules:
+          - "-t nat"
+          - "-A POSTROUTING"
+          - "-s {{openvpn_oauth_network}}/{{openvpn_oauth_iptables_mask}}"
+          - "-o {{openvpn_oauth_iptables_interface}}"
+          - "-j MASQUERADE"
+  roles:
+    - role: openvpn-oauth
+    # - role: caddy
+    # - role: iptables

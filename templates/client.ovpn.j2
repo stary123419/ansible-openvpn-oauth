@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+client
+dev {{openvpn_oauth_dev}}
+proto {{openvpn_oauth_protocol}}
+remote {{openvpn_oauth_domain}} {{openvpn_oauth_port}}
+resolv-retry infinite
+nobind
+remote-cert-tls server
+cipher {{openvpn_oauth_cipher}}
+auth {{openvpn_oauth_auth}}
+tun-mtu 1420
+verb 3
+key-direction 1
+setenv CLIENT_CERT 0
+
+<ca>
+{{ ca_crt_content }}
+</ca>
+
+<tls-crypt>
+{{ ta_key_content }}
+</tls-crypt>

@@ -1,0 +1,43 @@
+---
+- name: Install openvpn-auth-oauth2
+  ansible.builtin.apt:
+    deb: "{{ openvpn_oauth_auth_oauth2_url }}"
+    state: present
+    update_cache: true
+
+- name: Launch of OpenVPn-Auth-Outh2 and inclusion in the auto load
+  ansible.builtin.systemd:
+    name: openvpn-auth-oauth2
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Create CCD directory
+  ansible.builtin.file:
+    path: "{{ openvpn_oauth_config_path_oauth }}/client-config"
+    state: directory
+    mode: '0755'
+    group: "openvpn-auth-oauth2"
+  when: openvpn_oauth_ccd_clients is defined
+
+- name: Copy client CCD config
+  ansible.builtin.template:
+    src: "client.j2"
+    dest: "{{ openvpn_oauth_config_path_oauth }}/client-config/{{ item.name }}.conf"
+    mode: "0644"
+  loop: "{{ openvpn_oauth_ccd_clients }}"
+  when: openvpn_oauth_ccd_clients is defined
+
+- name: Copy the configuration file Openvpn-Auth-Outh2
+  ansible.builtin.template:
+    src: openvpn-auth-oauth2.j2
+    dest: /etc/sysconfig/openvpn-auth-oauth2
+    mode: "0640"
+  notify: Restart openvpn-auth-oauth2
+
+- name: Copy Openvpn-Auth-Outh2 config.yaml
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ openvpn_oauth_config_path_oauth }}/config.yaml"
+    mode: "0640"
+  notify: Restart openvpn-auth-oauth2

@@ -1,0 +1,33 @@
+# {{ ansible_managed }}
+openvpn:
+  addr: "{{openvpn_oauth_addr}}"
+  password: "{{ openvpn_oauth_openvpn_password }}"
+{% if openvpn_oauth_override_username is defined and openvpn_oauth_override_username %}
+  override-username: {{ openvpn_oauth_override_username }}
+{% endif %}
+{% if openvpn_oauth_ccd_clients is defined %}
+  client-config:
+    enabled: true
+    path: "{{ openvpn_oauth_config_path_oauth }}/client-config"
+{% endif %}
+http:
+  baseurl: "{{ openvpn_oauth_baseurl }}"
+  enable-proxy-headers: {{ openvpn_oauth_proxy_headers }}
+  listen: "{{ openvpn_oauth_listen_addr }}"
+  secret: "{{ openvpn_oauth_http_secret }}"
+  tls: {{ openvpn_oauth_tls }}
+
+oauth2:
+  issuer: "{{ openvpn_oauth_keycloak }}"
+  client:
+    id: "{{ openvpn_oauth_keycloak_client_id }}"
+    secret: "{{ openvpn_oauth_keycloak_client_secret }}"
+  scopes:
+{% for scopes in openvpn_oauth_scopes %}
+    - {{ scopes }}
+{% endfor %}
+  refresh:
+    enabled: {{ openvpn_oauth_refresh_enable }}
+    expires: {{ openvpn_oauth_refresh_expires }}
+    secret: "{{ openvpn_oauth_refresh_secret }}"
+    use-session-id: {{ openvpn_oauth_refresh_use_session_id }}
