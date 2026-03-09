@@ -1,6 +1,5 @@
 ## Ansible Role: OpenVPN with OAuth2 Authentication
 
-https://img.shields.io/badge/ansible--galaxy-openvpn--oauth-blue
 
 Ansible роль для развертывания OpenVPN сервера с аутентификацией через OAuth2 с использованием openvpn-auth-oauth2.
 ## Возможности
